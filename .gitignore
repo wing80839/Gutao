@@ -1,0 +1,64 @@
+# ===== Unity 自動產生的資料夾（可由 Unity 重建，不需版控）=====
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# 資產商店工具
+/[Aa]ssets/AssetStoreTools*
+
+# Unity 自動產生的 Gradle 暫存（Android）
+.gradle/
+
+# ===== IDE / 編輯器產生的檔案 =====
+.vs/
+.vscode/
+.idea/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+ExportedObj/
+
+# 已刪除資源留下的空 .meta（一般 .meta 仍要提交！）
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# 當機回報
+sysinfo.txt
+
+# 建置輸出
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Crashlytics
+crashlytics-build.properties
+
+# Addressables 自動產生的內容
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# 作業系統產生的檔案
+.DS_Store
+Thumbs.db
+Desktop.ini
