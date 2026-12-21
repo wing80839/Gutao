@@ -5,7 +5,7 @@ namespace Gutao
 {
     /// <summary>
     /// 樓層流程與判斷：
-    /// 往右走到樓梯口 = 判斷「這層正常」；走過走廊後回頭進病房 = 判斷「這層有異常」。
+    /// 往右走到樓梯口 = 判斷「這層正常」；離開門口一小段再走回病房 = 判斷「這層有異常」。
     /// 答錯回到檢查點（原型只有 10F）。10F 第一次固定是正常樓層，答錯不扣進度。
     /// </summary>
     public class GutaoGameManager : MonoBehaviour
@@ -27,8 +27,8 @@ namespace Gutao
         public float spawnX = 0.6f;
         public float roomDoorX = 0f;
         public float stairsX = 35.5f;
-        [Tooltip("要先走過這裡，回頭進病房才算「判斷有異常」")]
-        public float turnBackThresholdX = 10f;
+        [Tooltip("離開病房門口超過這個距離，再走回門口，才算「判斷有異常」")]
+        public float turnBackLeaveDistance = 2f;
 
         [Header("節奏")]
         public float fadeTime = 0.8f;
@@ -46,6 +46,7 @@ namespace Gutao
         {
             _busy = true;
             SetControl(false);
+            if (player != null) player.minX = roomDoorX; // 不能走到病房門的左邊，避免誤觸
             SetupFloor(0);
             yield return ui.Fade(0f, 1.2f);
             ui.ShowMessage("你在 " + floors[0] + "F 的病房醒來。\n先記住這條走廊的樣子。", 3.5f);
@@ -59,7 +60,7 @@ namespace Gutao
             if (ui != null && ui.LogOpen) return;
 
             float x = player.X;
-            if (!_leftRoom && x > turnBackThresholdX) _leftRoom = true;
+            if (!_leftRoom && x > roomDoorX + turnBackLeaveDistance) _leftRoom = true;
 
             if (x >= stairsX) StartCoroutine(Resolve(false));
             else if (_leftRoom && x <= roomDoorX + 0.3f) StartCoroutine(Resolve(true));
