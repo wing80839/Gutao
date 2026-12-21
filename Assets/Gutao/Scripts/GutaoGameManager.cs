@@ -6,7 +6,9 @@ namespace Gutao
     /// <summary>
     /// 樓層流程與判斷：
     /// 往右走到樓梯口 = 判斷「這層正常」；離開門口一小段再走回病房 = 判斷「這層有異常」。
-    /// 答錯回到檢查點（原型只有 10F）。10F 第一次固定是正常樓層，答錯不扣進度。
+    /// 從 10F 一路往下到 1F。抵達 10F / 7F / 4F 會存成檢查點，答錯回到最近抵達的檢查點。
+    /// 10F 第一次固定是正常樓層，答錯不扣進度。
+    /// 1F 固定是結局樓層：右邊變成「大門」，走出去是陷阱；回頭進病房才是逃出結局。
     /// </summary>
     public class GutaoGameManager : MonoBehaviour
     {
@@ -18,9 +20,9 @@ namespace Gutao
         public GutaoCameraFollow cameraFollow;
         public TextMesh wallFloorText;
 
-        [Header("樓層")]
-        public int[] floors = { 10, 9, 8 };
-        public int checkpointIndex = 0;
+        [Header("樓層（由上到下，最後一層是結局樓層）")]
+        public int[] floorList = { 10, 9, 8, 7, 6, 5, 4, 3, 2, 1 };
+        public int[] checkpointFloors = { 10, 7, 4 };
         [Range(0f, 1f)] public float normalChance = 0.3f;
 
         [Header("走廊位置（X 座標）")]
@@ -33,25 +35,41 @@ namespace Gutao
         [Header("節奏")]
         public float fadeTime = 0.8f;
         public float resultMessageTime = 2.8f;
+        public float endingMessageTime = 5f;
+
+        [Header("結局文字（暫用）")]
+        [TextArea] public string endingText = "你背對大門，走回自己的病房。\n推開窗，外面是真正的早晨。\n\n【逃出結局】";
+        [TextArea] public string endingTrapText = "門外，是你醒來的那間病房……";
 
         int _floorIndex;
+        int _checkpointIndex;
         bool _tutorialCleared;
         bool _hasAnomaly;
+        bool _isEnding;
         AnomalyType _current = AnomalyType.None;
         AnomalyType _last = AnomalyType.None;
         bool _leftRoom;
         bool _busy;
+
+        bool IsEndingIndex(int index) => index == floorList.Length - 1;
 
         IEnumerator Start()
         {
             _busy = true;
             SetControl(false);
             if (player != null) player.minX = roomDoorX; // 不能走到病房門的左邊，避免誤觸
+            ResetRun();
             SetupFloor(0);
             yield return ui.Fade(0f, 1.2f);
-            ui.ShowMessage("你在 " + floors[0] + "F 的病房醒來。\n先記住這條走廊的樣子。", 3.5f);
+            ui.ShowMessage("你在 " + floorList[0] + "F 的病房醒來。\n先記住這條走廊的樣子。", 3.5f);
             _busy = false;
             SetControl(true);
+        }
+
+        void ResetRun()
+        {
+            _checkpointIndex = 0;
+            _tutorialCleared = false;
         }
 
         void Update()
@@ -66,28 +84,47 @@ namespace Gutao
             else if (_leftRoom && x <= roomDoorX + 0.3f) StartCoroutine(Resolve(true));
         }
 
-        void SetupFloor(int index)
+        /// <returns>這次是不是新抵達檢查點</returns>
+        bool SetupFloor(int index)
         {
             _floorIndex = index;
-            int floor = floors[index];
+            int floor = floorList[index];
+            _isEnding = IsEndingIndex(index);
 
-            bool forceNormal = !_tutorialCleared && index == 0;
-            _hasAnomaly = !forceNormal && Random.value >= normalChance;
-
-            if (_hasAnomaly)
+            bool newCheckpoint = false;
+            if (index > _checkpointIndex && System.Array.IndexOf(checkpointFloors, floor) >= 0)
             {
-                AnomalyType pick;
-                do { pick = (AnomalyType)Random.Range(0, GutaoAnomalyDirector.Count); }
-                while (pick == _last && GutaoAnomalyDirector.Count > 1);
-                _current = pick;
-                _last = pick;
+                _checkpointIndex = index;
+                newCheckpoint = true;
+            }
+
+            if (_isEnding)
+            {
+                // 結局樓層：大門本身就是異常，答案永遠是「回頭」。
+                _hasAnomaly = true;
+                _current = AnomalyType.None;
             }
             else
             {
-                _current = AnomalyType.None;
+                bool forceNormal = !_tutorialCleared && index == 0;
+                _hasAnomaly = !forceNormal && Random.value >= normalChance;
+
+                if (_hasAnomaly)
+                {
+                    AnomalyType pick;
+                    do { pick = (AnomalyType)Random.Range(0, GutaoAnomalyDirector.Count); }
+                    while (pick == _last && GutaoAnomalyDirector.Count > 1);
+                    _current = pick;
+                    _last = pick;
+                }
+                else
+                {
+                    _current = AnomalyType.None;
+                }
             }
 
             director.Apply(_current, floor);
+            director.SetEndingFloor(_isEnding);
             ui.SetFloor(floor);
             ui.SetHintVisible(!_tutorialCleared);
             if (wallFloorText != null) wallFloorText.text = floor + "F";
@@ -97,8 +134,10 @@ namespace Gutao
             _leftRoom = false;
 
 #if UNITY_EDITOR
-            Debug.Log("[Gutao] " + floor + "F：" + (_hasAnomaly ? "異常 - " + GutaoAnomalyDirector.GetName(_current) : "正常"));
+            string state = _isEnding ? "結局樓層（大門）" : _hasAnomaly ? "異常 - " + GutaoAnomalyDirector.GetName(_current) : "正常";
+            Debug.Log("[Gutao] " + floor + "F：" + state);
 #endif
+            return newCheckpoint;
         }
 
         IEnumerator Resolve(bool saidAnomaly)
@@ -112,8 +151,24 @@ namespace Gutao
             bool correct = saidAnomaly == _hasAnomaly;
             string msg;
             int next;
+            float wait = resultMessageTime;
 
-            if (correct)
+            if (_isEnding)
+            {
+                if (correct)
+                {
+                    msg = endingText;
+                    wait = endingMessageTime;
+                    ResetRun();
+                    next = 0;
+                }
+                else
+                {
+                    next = _checkpointIndex;
+                    msg = endingTrapText + "\n\n你回到了 " + floorList[next] + "F。";
+                }
+            }
+            else if (correct)
             {
                 if (saidAnomaly)
                 {
@@ -126,13 +181,7 @@ namespace Gutao
                 }
 
                 _tutorialCleared = true;
-                next = _floorIndex + 1;
-                if (next >= floors.Length)
-                {
-                    msg += "\n\n原型完成：你抵達了 " + (floors[floors.Length - 1] - 1) + "F。\n……但病院又把你送回了 " + floors[0] + "F。";
-                    next = 0;
-                    _tutorialCleared = false;
-                }
+                next = Mathf.Min(_floorIndex + 1, floorList.Length - 1);
             }
             else if (!_tutorialCleared)
             {
@@ -141,19 +190,22 @@ namespace Gutao
             }
             else
             {
+                next = _checkpointIndex;
                 msg = _hasAnomaly
-                    ? "不對……這一層其實不對勁：\n" + GutaoAnomalyDirector.GetName(_current) + "\n\n你回到了 " + floors[checkpointIndex] + "F。"
-                    : "不對……這一層什麼都沒有變。\n\n你回到了 " + floors[checkpointIndex] + "F。";
-                next = checkpointIndex;
+                    ? "不對……這一層其實不對勁：\n" + GutaoAnomalyDirector.GetName(_current) + "\n\n你回到了 " + floorList[next] + "F。"
+                    : "不對……這一層什麼都沒有變。\n\n你回到了 " + floorList[next] + "F。";
             }
 
             ui.ShowMessage(msg, 0f);
-            yield return new WaitForSeconds(resultMessageTime);
+            yield return new WaitForSeconds(wait);
             ui.ClearMessage();
 
-            SetupFloor(next);
+            bool newCheckpoint = SetupFloor(next);
             yield return ui.Fade(0f, fadeTime);
-            ui.ShowMessage("你在 " + floors[next] + "F 的病房醒來。", 2.5f);
+
+            string wake = "你在 " + floorList[next] + "F 的病房醒來。";
+            if (newCheckpoint) wake += "\n<size=26>（已到達檢查點）</size>";
+            ui.ShowMessage(wake, 2.5f);
 
             _busy = false;
             SetControl(true);

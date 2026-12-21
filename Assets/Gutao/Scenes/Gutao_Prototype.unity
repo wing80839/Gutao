@@ -859,7 +859,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 64
     m_Alignment: 0
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -2306,15 +2306,18 @@ MonoBehaviour:
   alarm: {fileID: 899871856}
   cameraFollow: {fileID: 519420033}
   wallFloorText: {fileID: 1868962320}
-  floors: 0a0000000900000008000000
-  checkpointIndex: 0
+  floorList: 0a000000090000000800000007000000060000000500000004000000030000000200000001000000
+  checkpointFloors: 0a0000000700000004000000
   normalChance: 0.3
   spawnX: 0.6
   roomDoorX: 0
   stairsX: 35.5
-  turnBackThresholdX: 10
+  turnBackLeaveDistance: 2
   fadeTime: 0.8
   resultMessageTime: 2.8
+  endingMessageTime: 5
+  endingText: "\u4F60\u80CC\u5C0D\u5927\u9580\uFF0C\u8D70\u56DE\u81EA\u5DF1\u7684\u75C5\u623F\u3002\n\u63A8\u958B\u7A97\uFF0C\u5916\u9762\u662F\u771F\u6B63\u7684\u65E9\u6668\u3002\n\n\u3010\u9003\u51FA\u7D50\u5C40\u3011"
+  endingTrapText: "\u9580\u5916\uFF0C\u662F\u4F60\u9192\u4F86\u7684\u90A3\u9593\u75C5\u623F\u2026\u2026"
 --- !u!114 &899871856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2461,6 +2464,11 @@ MonoBehaviour:
   ivStepInterval: 1.2
   doorPlateText: {fileID: 497502974}
   extraDoor: {fileID: 1163766133}
+  exitSignText: {fileID: 0}
+  fireDoorRenderer: {fileID: 0}
+  endingExitText: "\u5927\u9580\u3000EXIT"
+  endingDoorColor: {r: 0.55, g: 0.56, b: 0.72, a: 1}
+  endingDoorWidthScale: 1.4
 --- !u!4 &899871859
 Transform:
   m_ObjectHideFlags: 0

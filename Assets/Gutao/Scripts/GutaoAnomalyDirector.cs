@@ -64,14 +64,63 @@ namespace Gutao
         [Header("6. 多出來的門")]
         public GameObject extraDoor;
 
+        [Header("1F 結局：防火門變成大門（留空會自動在 Landmark_Stairs 底下尋找）")]
+        public TextMesh exitSignText;
+        public SpriteRenderer fireDoorRenderer;
+        public string endingExitText = "大門　EXIT";
+        public Color endingDoorColor = new Color(0.55f, 0.56f, 0.72f);
+        public float endingDoorWidthScale = 1.4f;
+
         public AnomalyType Current { get; private set; } = AnomalyType.None;
 
         SpriteRenderer _reflectionRenderer;
         float _ivTimer;
 
+        string _normalExitText;
+        Color _normalDoorColor;
+        Vector3 _normalDoorScale;
+
         void Awake()
         {
             if (reflection != null) _reflectionRenderer = reflection.GetComponent<SpriteRenderer>();
+
+            if (exitSignText == null || fireDoorRenderer == null)
+            {
+                GameObject stairs = GameObject.Find("Landmark_Stairs");
+                if (stairs != null)
+                {
+                    if (exitSignText == null)
+                    {
+                        Transform t = stairs.transform.Find("ExitText");
+                        if (t != null) exitSignText = t.GetComponent<TextMesh>();
+                    }
+                    if (fireDoorRenderer == null)
+                    {
+                        Transform t = stairs.transform.Find("FireDoor");
+                        if (t != null) fireDoorRenderer = t.GetComponent<SpriteRenderer>();
+                    }
+                }
+            }
+
+            if (exitSignText != null) _normalExitText = exitSignText.text;
+            if (fireDoorRenderer != null)
+            {
+                _normalDoorColor = fireDoorRenderer.color;
+                _normalDoorScale = fireDoorRenderer.transform.localScale;
+            }
+        }
+
+        /// <summary>1F 結局樓層：把右邊的防火門換成醫院大門。</summary>
+        public void SetEndingFloor(bool ending)
+        {
+            if (exitSignText != null) exitSignText.text = ending ? endingExitText : _normalExitText;
+            if (fireDoorRenderer != null)
+            {
+                fireDoorRenderer.color = ending ? endingDoorColor : _normalDoorColor;
+                Vector3 s = _normalDoorScale;
+                if (ending) s.x *= endingDoorWidthScale;
+                fireDoorRenderer.transform.localScale = s;
+            }
         }
 
         public static string GetName(AnomalyType type)
