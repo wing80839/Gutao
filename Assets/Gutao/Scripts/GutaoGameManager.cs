@@ -89,6 +89,7 @@ namespace Gutao
 
             director.Apply(_current, floor);
             ui.SetFloor(floor);
+            ui.SetHintVisible(!_tutorialCleared);
             if (wallFloorText != null) wallFloorText.text = floor + "F";
 
             player.Teleport(spawnX);

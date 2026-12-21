@@ -52,6 +52,12 @@ namespace Gutao
             }
         }
 
+        /// <summary>底部操作說明：只在教學樓層顯示。</summary>
+        public void SetHintVisible(bool visible)
+        {
+            if (hintText != null) hintText.gameObject.SetActive(visible);
+        }
+
         public void SetFloor(int floor)
         {
             if (floorText != null) floorText.text = floor + "F";
@@ -123,7 +129,11 @@ namespace Gutao
                 if (f) found++;
                 list.AppendLine(f ? "■ " + GutaoAnomalyDirector.Names[i] : "□ ？？？？？？");
             }
-            logText.text = "異常紀錄　" + found + " / " + GutaoAnomalyDirector.Count + "\n\n" + list + "\n［Tab］關閉";
+            logText.text = "異常紀錄　" + found + " / " + GutaoAnomalyDirector.Count + "\n\n" + list
+                + "\n—— 規則 ——\n"
+                + "A / D 或 ← / → 移動，Shift 跑步\n"
+                + "沒有異常：往右走到樓梯口下樓\n"
+                + "有異常：回頭走回自己的病房\n\n［Tab］關閉";
         }
 
         [ContextMenu("清除異常紀錄")]
