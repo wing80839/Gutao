@@ -3,10 +3,12 @@ using UnityEngine.InputSystem;
 
 namespace Gutao
 {
-    /// <summary>主角：只有左右移動，另外用 Tab 開關異常紀錄。</summary>
+    /// <summary>主角：左右移動（按住 Shift 跑步），另外用 Tab 開關異常紀錄。</summary>
     public class GutaoPlayer : MonoBehaviour
     {
         public float speed = 3.5f;
+        [Tooltip("按住 Shift 時的速度倍率")]
+        public float runMultiplier = 2f;
         public float minX = -1f;
         public float maxX = 36.2f;
 
@@ -17,6 +19,7 @@ namespace Gutao
         [HideInInspector] public bool canMove = true;
 
         public int Facing { get; private set; } = 1;
+        public bool IsRunning { get; private set; }
         public float X => transform.position.x;
 
         float _bob;
@@ -37,13 +40,16 @@ namespace Gutao
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) input += 1f;
             }
 
+            IsRunning = input != 0f && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+            float currentSpeed = IsRunning ? speed * runMultiplier : speed;
+
             if (input != 0f)
             {
                 Facing = input > 0f ? 1 : -1;
                 Vector3 p = transform.position;
-                p.x = Mathf.Clamp(p.x + input * speed * Time.deltaTime, minX, maxX);
+                p.x = Mathf.Clamp(p.x + input * currentSpeed * Time.deltaTime, minX, maxX);
                 transform.position = p;
-                _bob += Time.deltaTime * 10f;
+                _bob += Time.deltaTime * (IsRunning ? 16f : 10f);
             }
             else
             {

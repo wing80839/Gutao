@@ -205,7 +205,7 @@ namespace Gutao.EditorTools
 
             Text floorText = UIText("FloorText", c, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -30f), new Vector2(300f, 90f), 64, TextAnchor.UpperLeft, "10F");
             Text hintText = UIText("HintText", c, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(1800f, 50f), 26, TextAnchor.LowerCenter,
-                "A / D 或 ← / → 移動　｜　Tab 異常紀錄　｜　沒有異常：往右走下樓　｜　有異常：回頭走回病房");
+                "A / D 或 ← / → 移動　｜　Shift 跑步　｜　Tab 異常紀錄　｜　沒有異常：往右走下樓　｜　有異常：回頭走回病房");
             hintText.color = new Color(1f, 1f, 1f, 0.55f);
 
             // 異常紀錄面板
