@@ -20,6 +20,7 @@ namespace Gutao
 
         public int Facing { get; private set; } = 1;
         public bool IsRunning { get; private set; }
+        public bool IsMoving { get; private set; }
         public float X => transform.position.x;
 
         float _bob;
@@ -42,12 +43,14 @@ namespace Gutao
 
             IsRunning = input != 0f && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
             float currentSpeed = IsRunning ? speed * runMultiplier : speed;
+            IsMoving = false;
 
             if (input != 0f)
             {
                 Facing = input > 0f ? 1 : -1;
                 Vector3 p = transform.position;
                 p.x = Mathf.Clamp(p.x + input * currentSpeed * Time.deltaTime, minX, maxX);
+                IsMoving = !Mathf.Approximately(p.x, transform.position.x);
                 transform.position = p;
                 _bob += Time.deltaTime * (IsRunning ? 16f : 10f);
             }

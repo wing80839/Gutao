@@ -24,6 +24,12 @@ namespace Gutao
         public int[] floorList = { 10, 9, 8, 7, 6, 5, 4, 3, 2, 1 };
         public int[] checkpointFloors = { 10, 7, 4 };
         [Range(0f, 1f)] public float normalChance = 0.3f;
+        [Tooltip("從這一層開始，會出現中層異常")]
+        public int midTierFromFloor = 7;
+        [Tooltip("從這一層開始，會出現低層異常")]
+        public int lowTierFromFloor = 4;
+        [Tooltip("目前這一層專屬的異常，被抽到的權重倍數")]
+        public float currentTierWeight = 2f;
 
         [Header("走廊位置（X 座標）")]
         public float spawnX = 0.6f;
@@ -111,11 +117,8 @@ namespace Gutao
 
                 if (_hasAnomaly)
                 {
-                    AnomalyType pick;
-                    do { pick = (AnomalyType)Random.Range(0, GutaoAnomalyDirector.Count); }
-                    while (pick == _last && GutaoAnomalyDirector.Count > 1);
-                    _current = pick;
-                    _last = pick;
+                    _current = PickAnomaly(floor);
+                    _last = _current;
                 }
                 else
                 {
@@ -123,14 +126,14 @@ namespace Gutao
                 }
             }
 
+            player.Teleport(spawnX);
+            if (cameraFollow != null) cameraFollow.SnapToTarget();
+
             director.Apply(_current, floor);
             director.SetEndingFloor(_isEnding);
             ui.SetFloor(floor);
             ui.SetHintVisible(!_tutorialCleared);
             if (wallFloorText != null) wallFloorText.text = floor + "F";
-
-            player.Teleport(spawnX);
-            if (cameraFollow != null) cameraFollow.SnapToTarget();
             _leftRoom = false;
 
 #if UNITY_EDITOR
@@ -138,6 +141,31 @@ namespace Gutao
             Debug.Log("[Gutao] " + floor + "F：" + state);
 #endif
             return newCheckpoint;
+        }
+
+        /// <summary>依樓層分級抽異常：上層只有細微異常，往下會加入更明顯的異常（上層的也還會出現）。</summary>
+        AnomalyType PickAnomaly(int floor)
+        {
+            int maxTier = floor <= lowTierFromFloor ? 2 : floor <= midTierFromFloor ? 1 : 0;
+
+            float total = 0f;
+            float[] weights = new float[GutaoAnomalyDirector.Count];
+            for (int i = 0; i < weights.Length; i++)
+            {
+                int tier = GutaoAnomalyDirector.Tiers[i];
+                if (tier > maxTier || (AnomalyType)i == _last) continue;
+                weights[i] = tier == maxTier ? currentTierWeight : 1f;
+                total += weights[i];
+            }
+
+            float r = Random.value * total;
+            for (int i = 0; i < weights.Length; i++)
+            {
+                if (weights[i] <= 0f) continue;
+                r -= weights[i];
+                if (r <= 0f) return (AnomalyType)i;
+            }
+            return (AnomalyType)0;
         }
 
         IEnumerator Resolve(bool saidAnomaly)

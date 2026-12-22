@@ -81,8 +81,15 @@ namespace Gutao.EditorTools
             Box("Wall", env, 18f, 0.5f, 50f, 7f, Wall, -20);
             Box("WallLower", env, 18f, -2.2f, 50f, 1.6f, WallLow, -19);
             Box("Floor", env, 18f, -4f, 50f, 2f, Floor, -18);
+            System.Collections.Generic.List<SpriteRenderer> strips = new System.Collections.Generic.List<SpriteRenderer>();
+            System.Collections.Generic.List<SpriteRenderer> glows = new System.Collections.Generic.List<SpriteRenderer>();
+            Transform lights = Group("CeilingLights", env, 0f, 0f);
             for (float x = -3f; x <= 40f; x += 6f)
-                Box("CeilingLight", env, x, 3.6f, 2f, 0.15f, CeilingLight, -15);
+            {
+                Transform l = Group("CeilingLight", lights, x, 0f);
+                strips.Add(Box("Strip", l, 0f, 3.6f, 2f, 0.15f, CeilingLight, -15).GetComponent<SpriteRenderer>());
+                glows.Add(Box("Glow", l, 0f, 0.25f, 2.6f, 6.5f, new Color(0.85f, 0.84f, 1f, 0.06f), -14).GetComponent<SpriteRenderer>());
+            }
 
             // 地標 1：自己的病房（左）
             Transform room = Group("Landmark_MyRoom", env, 0f, 0f);
@@ -101,6 +108,30 @@ namespace Gutao.EditorTools
             Box("Glass", window, 0f, 0f, 3f, 1.8f, Glass, -5);
             Color refl = PlayerColor; refl.a = 0.35f;
             GameObject reflection = Box("Reflection", env, 8f, 0.15f, 0.5f, 1.0f, refl, -4);
+            SpriteRenderer windowFog = Box("Fog", window, 0f, 0f, 3f, 1.8f, new Color(0.85f, 0.87f, 0.95f, 0f), -3).GetComponent<SpriteRenderer>();
+            Vector2[] handPos = { new Vector2(-0.9f, 0.3f), new Vector2(0.6f, -0.2f), new Vector2(-0.2f, 0.45f), new Vector2(1.0f, 0.35f), new Vector2(-1.1f, -0.4f) };
+            GameObject[] handprints = new GameObject[handPos.Length];
+            Color hand = new Color(0.9f, 0.92f, 1f, 0.6f);
+            for (int i = 0; i < handPos.Length; i++)
+            {
+                Transform h = Group("Handprint_" + i, window, handPos[i].x, handPos[i].y);
+                Box("Palm", h, 0f, 0f, 0.26f, 0.26f, hand, -2);
+                for (int f = 0; f < 4; f++)
+                    Box("Finger", h, -0.1f + f * 0.067f, 0.22f, 0.045f, 0.18f, hand, -2);
+                Box("Thumb", h, 0.17f, 0.02f, 0.12f, 0.045f, hand, -2);
+                h.gameObject.SetActive(false);
+                handprints[i] = h.gameObject;
+            }
+
+            // 衛教海報
+            Transform poster = Group("HealthPoster", env, 12.5f, 0.8f);
+            Box("Paper", poster, 0f, 0f, 1.4f, 1.9f, Plate, -6);
+            Box("Head", poster, 0f, 0.35f, 0.7f, 0.75f, Hex("B9B6DA"), -5);
+            Box("EyeWhiteL", poster, -0.15f, 0.42f, 0.18f, 0.12f, Color.white, -4);
+            Box("EyeWhiteR", poster, 0.15f, 0.42f, 0.18f, 0.12f, Color.white, -4);
+            Transform pupilL = Box("PupilL", poster, -0.15f, 0.42f, 0.07f, 0.07f, PlateText, -3).transform;
+            Transform pupilR = Box("PupilR", poster, 0.15f, 0.42f, 0.07f, 0.07f, PlateText, -3).transform;
+            Label("PosterText", poster, "洗手五步驟", 0f, -0.5f, 0.2f, PlateText, 5);
 
             // 地標 2：護理站（中）
             Transform station = Group("Landmark_NurseStation", env, 18f, 0f);
@@ -134,17 +165,31 @@ namespace Gutao.EditorTools
             Box("DoorSplit", stairs, 0f, -1.25f, 0.06f, 3.5f, Glass, -4);
             Box("ExitSign", stairs, 0f, 1.1f, 1.6f, 0.5f, ExitRed, -4);
             Label("ExitText", stairs, "EXIT 出口", 0f, 1.1f, 0.25f, Color.white, 5);
+            Transform handlePivot = Group("HandlePivot", stairs, 0.45f, -1.4f);
+            Box("Handle", handlePivot, 0.18f, 0f, 0.36f, 0.08f, Metal, -3);
+            Box("GapLight", stairs, 0f, -2.97f, 2.0f, 0.05f, new Color(1f, 0.95f, 0.75f, 0.6f), -3);
+            Transform feet = Group("FeetUnderDoor", stairs, 0f, 0f);
+            Box("FootL", feet, -0.3f, -2.97f, 0.3f, 0.06f, Color.black, -2);
+            Box("FootR", feet, 0.25f, -2.97f, 0.3f, 0.06f, Color.black, -2);
+            feet.gameObject.SetActive(false);
+
+            // 腳印樣板（執行時會複製）
+            GameObject footprintTemplate = Box("FootprintTemplate", env, 0f, -3.15f, 0.26f, 0.07f, new Color(0.55f, 0.7f, 0.9f, 0.55f), -8);
+            footprintTemplate.SetActive(false);
             TextMesh wallFloorText = Label("WallFloorNumber", env, "10F", 32.5f, 1.8f, 0.9f, new Color(0.85f, 0.84f, 0.95f, 0.5f), 4);
 
             // ---------- 主角 ----------
             GameObject playerGo = new GameObject("Player");
             playerGo.transform.position = new Vector3(0.6f, -3f, 0f);
-            Box("Shadow", playerGo.transform, 0f, 0.02f, 0.8f, 0.08f, new Color(0f, 0f, 0f, 0.4f), 9);
+            GameObject shadow = Box("Shadow", playerGo.transform, 0f, 0.02f, 1.1f, 0.14f, new Color(0f, 0f, 0f, 0.55f), 9);
             Transform visual = Group("Visual", playerGo.transform, 0f, 0f);
             Box("Body", visual, 0f, 0.8f, 0.7f, 1.6f, PlayerColor, 10);
             Box("Eye", visual, 0.18f, 1.3f, 0.14f, 0.14f, Color.white, 11);
             GutaoPlayer player = playerGo.AddComponent<GutaoPlayer>();
             player.visual = visual;
+            playerGo.AddComponent<AudioSource>();
+            GutaoFootsteps footsteps = playerGo.AddComponent<GutaoFootsteps>();
+            footsteps.player = player;
 
             // ---------- 鏡頭 ----------
             Camera cam = Object.FindFirstObjectByType<Camera>();
@@ -180,6 +225,16 @@ namespace Gutao.EditorTools
             director.ivStand = iv;
             director.doorPlateText = doorPlateText;
             director.extraDoor = extra.gameObject;
+            director.posterPupils = new[] { pupilL, pupilR };
+            director.footprintTemplate = footprintTemplate;
+            director.footsteps = footsteps;
+            director.windowFog = windowFog;
+            director.handprints = handprints;
+            director.lightStrips = strips.ToArray();
+            director.lightGlows = glows.ToArray();
+            director.playerShadow = shadow.transform;
+            director.doorHandlePivot = handlePivot;
+            director.doorFeet = feet.gameObject;
 
             GutaoAlarm alarm = game.AddComponent<GutaoAlarm>();
 
@@ -211,11 +266,11 @@ namespace Gutao.EditorTools
             // 異常紀錄面板
             GameObject panel = new GameObject("LogPanel", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(c, false);
-            Stretch(panel.GetComponent<RectTransform>(), new Vector2(0.22f, 0.15f), new Vector2(0.78f, 0.85f));
+            Stretch(panel.GetComponent<RectTransform>(), new Vector2(0.2f, 0.06f), new Vector2(0.8f, 0.94f));
             Image panelImg = panel.GetComponent<Image>();
             panelImg.color = new Color(0.05f, 0.04f, 0.1f, 0.92f);
             panelImg.raycastTarget = false;
-            Text logText = UIText("LogText", panel.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 34, TextAnchor.UpperLeft, "");
+            Text logText = UIText("LogText", panel.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 28, TextAnchor.UpperLeft, "");
             RectTransform lrt = logText.rectTransform;
             lrt.offsetMin = new Vector2(50f, 40f);
             lrt.offsetMax = new Vector2(-50f, -40f);
