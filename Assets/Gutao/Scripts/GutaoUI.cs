@@ -18,6 +18,9 @@ namespace Gutao
         [Tooltip("執行時改用的系統字型（依序尋找），用來正確顯示中文")]
         public string[] osFontNames = { "Microsoft JhengHei", "Microsoft JhengHei UI", "PingFang TC", "Noto Sans CJK TC", "Microsoft YaHei", "Arial" };
 
+        [Tooltip("只在 Unity 編輯器有效：每次按 Play 都清空異常紀錄，方便測試。輸出的正式遊戲不受影響。")]
+        public bool clearLogOnPlayInEditor = true;
+
         [HideInInspector] public bool logLocked;
 
         const string PrefKey = "Gutao_FoundAnomaly_";
@@ -29,6 +32,9 @@ namespace Gutao
         void Awake()
         {
             ApplyChineseFont();
+#if UNITY_EDITOR
+            if (clearLogOnPlayInEditor) ClearRecords();
+#endif
             if (logPanel != null) logPanel.SetActive(false);
             if (messageText != null) messageText.text = "";
             RefreshLog();
